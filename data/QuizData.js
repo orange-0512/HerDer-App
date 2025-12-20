@@ -107,6 +107,7 @@ export const results = {
     title: '精準經典控（完美型）',
     description: '嚴謹、講究原則，習慣把事情做到最好，重視品質與細節。',
     image: require('../assets/buddy_a.png'),
+    avatar: require('../assets/avatar_a.png'),
     backgroundColor: '#A07856',
     cardColor: '#E8D4C0',
     textColor: '#000000',
@@ -116,7 +117,7 @@ export const results = {
     ],
     incompatible: [
       { name: '百香雙響', color: '#E6B422' },
-      { name: '紫薯歐蕾', color: '#C8B8D8' }
+      { name: '芋香鮮奶', color: '#C8B8D8' }
     ]
   },
   B: {
@@ -124,6 +125,7 @@ export const results = {
     title: '暖心夥伴（助人型）',
     description: '貼心、溫柔，願意照顧別人，是大家最安心的陪伴。',
     image: require('../assets/buddy_b.png'),
+    avatar: require('../assets/avatar_b.png'),
     backgroundColor: '#C8EF1E',
     cardColor: '#E5F7A0',
     textColor: '#000000',
@@ -141,6 +143,7 @@ export const results = {
     title: '沉穩守軍（謹慎型）',
     description: '行動謹慎、目標明確，享受突破與挑戰成功的美妙感。',
     image: require('../assets/buddy_c.png'),
+    avatar: require('../assets/avatar_c.png'),
     backgroundColor: '#8B7355',
     cardColor: '#C4AA8E',
     textColor: '#FFFFFF',
@@ -150,14 +153,15 @@ export const results = {
     ],
     incompatible: [
       { name: '炙烏龍青茶', color: '#D4D88F' },
-      { name: '紫薯歐蕾', color: '#C8B8D8' }
+      { name: '芋香鮮奶', color: '#C8B8D8' }
     ]
   },
   D: {
-    beverage: '紫薯歐蕾',
+    beverage: '芋香鮮奶',
     title: '風味收藏家（自我型）',
     description: '情緒細膩，重視故事與美感，渴望生活充滿儀式感與意義。',
     image: require('../assets/buddy_d.png'),
+    avatar: require('../assets/avatar_d.png'),
     backgroundColor: '#C8B8D8',
     cardColor: '#E5DBE8',
     textColor: '#000000',
@@ -175,6 +179,7 @@ export const results = {
     title: '冷萃研究員（理智型）',
     description: '邏輯清晰，喜歡深入瞭解原理與本質，是專心靜思的觀察家。',
     image: require('../assets/buddy_e.png'),
+    avatar: require('../assets/avatar_e.png'),
     backgroundColor: '#7A8B6F',
     cardColor: '#B5C2A8',
     textColor: '#FFFFFF',
@@ -184,14 +189,15 @@ export const results = {
     ],
     incompatible: [
       { name: '百香雙響', color: '#E6B422' },
-      { name: '紫薯歐蕾', color: '#C8B8D8' }
+      { name: '芋香鮮奶', color: '#C8B8D8' }
     ]
   },
   F: {
     beverage: '黑糖薑茶',
     title: '穩派守門員（忠誠型）',
     description: '理念、可靠、重視承諾，習慣提前考慮風險與全面性應對。',
-    image: require('../assets/buddy_f.png'),
+    image: require('../assets/buddy_h_transparent.png'), // Swapped to H
+    avatar: require('../assets/avatar_h.png'), // Swapped to H
     backgroundColor: '#B87750',
     cardColor: '#D9A985',
     textColor: '#FFFFFF',
@@ -208,13 +214,14 @@ export const results = {
     beverage: '百香雙響',
     title: '派對氣氛人（樂觀型）',
     description: '活力外向、好奇心強，最擅長為眾人帶來樂趣、對突破感敏銳。',
-    image: require('../assets/buddy_g.png'),
+    image: require('../assets/buddy_f_transparent.png'), // Swapped to F
+    avatar: require('../assets/avatar_f.png'), // Swapped to F
     backgroundColor: '#E6B422',
     cardColor: '#F5D976',
     textColor: '#000000',
     compatible: [
       { name: '濃厚紅烏奶', color: '#6B4423' },
-      { name: '紫薯歐蕾', color: '#C8B8D8' }
+      { name: '芋香鮮奶', color: '#C8B8D8' }
     ],
     incompatible: [
       { name: '經典紅茶拿鐵', color: '#A07856' },
@@ -225,7 +232,8 @@ export const results = {
     beverage: '濃厚紅烏奶',
     title: '重要領袖（挑戰型）',
     description: '強勢，有存在感，行動果斷，過合帶領他人前進。',
-    image: require('../assets/buddy_h.png'),
+    image: require('../assets/buddy_g_transparent.png'), // Swapped to G
+    avatar: require('../assets/avatar_g.png'), // Swapped to G
     backgroundColor: '#6B4423',
     cardColor: '#9D7053',
     textColor: '#FFFFFF',
@@ -242,7 +250,8 @@ export const results = {
     beverage: '炙烏龍青茶',
     title: '愛淡清茶（和平型）',
     description: '隨和、平和、溫柔，追求穩定的生活，不喜衝突，能包容異見。',
-    image: require('../assets/buddy_i.png'),
+    image: require('../assets/buddy_i_transparent.png'),
+    avatar: require('../assets/avatar_i.png'),
     backgroundColor: '#D4D88F',
     cardColor: '#E8EABD',
     textColor: '#000000',

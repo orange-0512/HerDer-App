@@ -1,22 +1,81 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ScrollView, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { supabase } from '../lib/supabase';
 import { results } from '../data/QuizData';
 
-export default function ProfileSettingsScreen({ navigation, userName, userBio, userPersonality, onUpdateName, onUpdateBio }) {
+export default function ProfileSettingsScreen({ navigation, userName: propName, userBio: propBio, userPersonality: propPersonality, onUpdateName, onUpdateBio }) {
   const insets = useSafeAreaInsets();
   const [isEditingName, setIsEditingName] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
-  const [tempName, setTempName] = useState(userName);
-  const [tempBio, setTempBio] = useState(userBio);
+
+  // Local state initialized with props, but will be updated from DB
+  const [tempName, setTempName] = useState(propName);
+  const [tempBio, setTempBio] = useState(propBio);
+  
+  // Also track database state to display if props are stale
+  const [dbProfile, setDbProfile] = useState(null);
+
+  const displayPersonality = dbProfile?.personality_type || propPersonality;
+  const displayName = dbProfile?.username || propName;
+  const displayBio = dbProfile?.bio || propBio;
+
+  // Fetch profile on mount
+  React.useEffect(() => {
+    const fetchProfile = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .single();
+        
+        if (data) {
+          setDbProfile(data);
+          setTempName(data.username);
+          setTempBio(data.bio);
+          // Sync up to parent if needed
+          if (onUpdateName && data.username !== propName) onUpdateName(data.username);
+          if (onUpdateBio && data.bio !== propBio) onUpdateBio(data.bio);
+        }
+      }
+    };
+    fetchProfile();
+  }, []);
+
+  const updateProfileField = async (field, value) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const { error } = await supabase
+          .from('profiles')
+          .update({ [field]: value, updated_at: new Date() })
+          .eq('id', session.user.id);
+
+        if (error) throw error;
+      }
+    } catch (error) {
+      console.error(`Failed to update ${field}:`, error);
+      // Optionally show alert
+    }
+  };
 
   const handleSaveName = () => {
-    onUpdateName(tempName);
+    if (tempName !== displayName) {
+      updateProfileField('username', tempName);
+      if (onUpdateName) onUpdateName(tempName);
+      setDbProfile(prev => ({ ...prev, username: tempName }));
+    }
     setIsEditingName(false);
   };
 
   const handleSaveBio = () => {
-    onUpdateBio(tempBio);
+    if (tempBio !== displayBio) {
+      updateProfileField('bio', tempBio);
+      if (onUpdateBio) onUpdateBio(tempBio);
+      setDbProfile(prev => ({ ...prev, bio: tempBio }));
+    }
     setIsEditingBio(false);
   };
 
@@ -34,11 +93,17 @@ export default function ProfileSettingsScreen({ navigation, userName, userBio, u
       <ScrollView contentContainerStyle={styles.contentContainer}>
         {/* Avatar Card */}
         <View style={styles.avatarCard}>
-          <View style={styles.avatarPlaceholder}>
-             <Text style={styles.avatarText}>•_•</Text>
-             {/* Ruler Icon Placeholder */}
-             <View style={styles.rulerIcon} />
-          </View>
+          {displayPersonality && results[displayPersonality]?.image ? (
+            <View style={[styles.avatarPlaceholder, { overflow: 'visible' }]}>
+              <Image source={results[displayPersonality].image} style={{ width: '100%', height: '100%', resizeMode: 'contain' }} />
+            </View>
+          ) : (
+            <View style={styles.avatarPlaceholder}>
+               <Text style={styles.avatarText}>•_•</Text>
+               {/* Ruler Icon Placeholder */}
+               <View style={styles.rulerIcon} />
+            </View>
+          )}
         </View>
 
         {/* User Name */}
@@ -53,8 +118,8 @@ export default function ProfileSettingsScreen({ navigation, userName, userBio, u
             onSubmitEditing={handleSaveName}
           />
         ) : (
-          <TouchableOpacity onPress={() => { setTempName(userName); setIsEditingName(true); }}>
-            <Text style={styles.userName}>{userName || 'User Name'}</Text>
+          <TouchableOpacity onPress={() => { setTempName(displayName); setIsEditingName(true); }}>
+            <Text style={styles.userName}>{displayName || 'User Name'}</Text>
           </TouchableOpacity>
         )}
         <View style={styles.underline} />
@@ -78,9 +143,9 @@ export default function ProfileSettingsScreen({ navigation, userName, userBio, u
               </TouchableOpacity>
             </View>
           ) : (
-            <TouchableOpacity onPress={() => { setTempBio(userBio); setIsEditingBio(true); }}>
+            <TouchableOpacity onPress={() => { setTempBio(displayBio); setIsEditingBio(true); }}>
               <Text style={styles.infoText}>
-                {userBio || '關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我關於我'}
+                {displayBio || '點擊輸入個人簡介...'}
               </Text>
             </TouchableOpacity>
           )}
@@ -89,11 +154,21 @@ export default function ProfileSettingsScreen({ navigation, userName, userBio, u
         {/* Favorite Drink Section */}
         <View style={styles.drinkContainer}>
           <Text style={styles.drinkName}>
-            {userPersonality && results[userPersonality] ? results[userPersonality].beverage : '尚未測驗'}
+            {displayPersonality && results[displayPersonality] ? results[displayPersonality].beverage : '尚未測驗'}
           </Text>
-          <TouchableOpacity style={styles.retakeButton} onPress={() => navigation.navigate('Quiz')}>
-            <Text style={styles.retakeButtonText}>重新測驗</Text>
-          </TouchableOpacity>
+          <View style={styles.buttonRow}>
+            {displayPersonality && (
+              <TouchableOpacity 
+                style={styles.viewButton} 
+                onPress={() => navigation.navigate('Result', { resultType: displayPersonality })}
+              >
+                <Text style={styles.viewButtonText}>查看</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={styles.retakeButton} onPress={() => navigation.navigate('Quiz')}>
+              <Text style={styles.retakeButtonText}>重新測驗</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
       </ScrollView>
@@ -129,29 +204,20 @@ const styles = StyleSheet.create({
   contentContainer: {
     padding: 20,
     alignItems: 'center',
+    paddingTop: 20, // Reduced from 60 to 20
   },
   avatarCard: {
-    backgroundColor: '#F9DCC4', // Light orange card bg
-    padding: 20,
-    borderRadius: 20,
     marginBottom: 20,
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    alignItems: 'center',
+    marginTop: 20,
   },
   avatarPlaceholder: {
-    width: 200,
-    height: 250, // Rectangular portrait
-    backgroundColor: '#FFE4B5',
+    width: 200, // Fixed width container
+    height: 200, // Fixed height container
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 100, // Make it look like the character
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    overflow: 'visible',
+    marginBottom: 10,
   },
   avatarText: {
     fontSize: 60,
@@ -173,6 +239,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     letterSpacing: 1,
     textAlign: 'center',
+    zIndex: 1, // Ensure text is above overlaying elements if any
   },
   userNameInput: {
     borderBottomWidth: 1,
@@ -185,7 +252,7 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: '#000000',
     marginTop: 5,
-    marginBottom: 30,
+    marginBottom: 20, // Reduced from 30 to 20
   },
   infoContainer: {
     backgroundColor: '#C8EF1E', // Lime Green
@@ -236,11 +303,32 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     letterSpacing: 1,
   },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 15,
+    alignItems: 'center',
+  },
+  viewButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: '#8B5E3C', // Brown outline
+    backgroundColor: 'transparent',
+  },
+  viewButtonText: {
+    color: '#8B5E3C', // Brown text
+    fontSize: 14,
+    fontWeight: 'bold',
+    letterSpacing: 1,
+  },
   retakeButton: {
     backgroundColor: '#8B5E3C', // Brown button
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 20,
+    borderWidth: 2, // Match border width for alignment
+    borderColor: '#8B5E3C',
   },
   retakeButtonText: {
     color: '#FFFFFF',

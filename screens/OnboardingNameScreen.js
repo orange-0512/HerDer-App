@@ -1,12 +1,34 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Image } from 'react-native';
+
+import { supabase } from '../lib/supabase';
+// ... other imports ...
 
 export default function OnboardingNameScreen({ navigation }) {
   const [name, setName] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    // ... existing logic
     if (name.trim()) {
-      navigation.replace('OnboardingBio', { name: name });
+      setLoading(true);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          const { error } = await supabase
+            .from('profiles')
+            .update({ username: name.trim(), updated_at: new Date() })
+            .eq('id', session.user.id);
+          
+          if (error) console.error('Error saving name:', error);
+        }
+      } catch (e) {
+        console.error('Exception saving name:', e);
+      } finally {
+        setLoading(false);
+        // Navigate anyway, even if save failed (don't block user flow)
+        navigation.replace('OnboardingBio', { name: name });
+      }
     }
   };
 
@@ -21,6 +43,15 @@ export default function OnboardingNameScreen({ navigation }) {
           <Text style={styles.subtitle}>請告訴我要怎麼稱呼你</Text>
         </View>
 
+        {/* Illustration */}
+        <View style={styles.imageContainer}>
+          <Image 
+            source={require('../assets/onboarding_name.png')} 
+            style={styles.illustration}
+            resizeMode="contain"
+          />
+        </View>
+
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.input}
@@ -28,7 +59,7 @@ export default function OnboardingNameScreen({ navigation }) {
             placeholderTextColor="#888888"
             value={name}
             onChangeText={setName}
-            autoFocus
+            autoFocus={false} // Prevent keyboard from covering image initially
           />
         </View>
 
@@ -58,21 +89,33 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     alignItems: 'center',
-    marginBottom: 50,
+    marginBottom: 20, // Reduced margin
+    marginTop: 20,
   },
   title: {
     fontSize: 32,
     fontWeight: '900',
     color: '#000000',
     marginBottom: 15,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#000000',
+    textAlign: 'center',
+  },
+  imageContainer: {
+    alignItems: 'center',
+    marginBottom: 30,
+    height: 150, // Fixed height for area
+  },
+  illustration: {
+    width: '100%',
+    height: '100%',
   },
   inputContainer: {
-    marginBottom: 100,
+    marginBottom: 50, // Reduced bottom margin
   },
   input: {
     backgroundColor: '#FFFFFF',
@@ -89,6 +132,7 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     alignItems: 'center',
+    marginBottom: 20,
   },
   button: {
     backgroundColor: 'transparent',

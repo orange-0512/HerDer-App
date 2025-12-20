@@ -2,14 +2,40 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { calculateBeverageId, getBeverageById } from '../data/DailyQuizData';
+import { supabase } from '../lib/supabase';
+import { useEffect } from 'react';
 
-export default function DailyResultScreen({ navigation, route }) {
+export default function DailyResultScreen({ navigation, route, isQuickExperience }) {
   const insets = useSafeAreaInsets();
   const { answers } = route.params;
   
   // 計算飲品ID
   const beverageId = calculateBeverageId(answers);
   const beverage = getBeverageById(beverageId);
+
+  useEffect(() => {
+    const saveResult = async () => {
+      if (isQuickExperience) return;
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        // Save today's result to profile
+        // Assumes column 'todays_beverage_id' exists (int8 or text)
+        const { error } = await supabase
+          .from('profiles')
+          .update({ 
+            todays_beverage_id: beverageId,
+            updated_at: new Date()
+          })
+          .eq('id', session.user.id);
+          
+        if (error) {
+          console.warn('Failed to save daily result. Check if todays_beverage_id column exists in profiles.', error);
+        }
+      }
+    };
+    saveResult();
+  }, [beverageId, isQuickExperience]);
 
   const handleBackToHome = () => {
     navigation.popToTop();
@@ -60,12 +86,14 @@ export default function DailyResultScreen({ navigation, route }) {
         </View>
 
         {/* Main Action Button */}
-        <TouchableOpacity 
-          style={styles.buddyButton}
-          onPress={() => navigation.navigate('DrinkBuddyResult')}
-        >
-          <Text style={styles.buddyButtonText}>看看今日飲伴 {'->'}</Text>
-        </TouchableOpacity>
+        {!isQuickExperience && (
+          <TouchableOpacity 
+            style={styles.buddyButton}
+            onPress={() => navigation.navigate('DrinkBuddyResult')}
+          >
+            <Text style={styles.buddyButtonText}>看看今日飲伴 {'->'}</Text>
+          </TouchableOpacity>
+        )}
 
         {/* Secondary Actions */}
         <View style={styles.secondaryActions}>

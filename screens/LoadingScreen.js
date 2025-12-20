@@ -2,12 +2,12 @@ import React, { useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
 export default function LoadingScreen({ navigation, route }) {
-  const { scores } = route.params;
+  const { scores, name, bio } = route.params;
 
   useEffect(() => {
     // Simulate loading time
     const timer = setTimeout(() => {
-      navigation.replace('Result', { scores });
+      navigation.replace('Result', { scores, name, bio });
     }, 2000);
 
     return () => clearTimeout(timer);

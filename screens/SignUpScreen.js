@@ -1,9 +1,39 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
+import { supabase } from '../lib/supabase';
 
 export default function SignUpScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSignUp = async () => {
+    if (!email || !password) {
+      Alert.alert('提示', '請輸入信箱與密碼');
+      return;
+    }
+
+    setLoading(true);
+    const { data, error } = await supabase.auth.signUp({
+      email: email,
+      password: password,
+    });
+
+    setLoading(false);
+
+    if (error) {
+      Alert.alert('註冊失敗', error.message);
+    } else {
+      // 註冊成功，如果有 email 驗證，user 可能還沒正式登入
+      // 如果沒有強制 email 驗證，通常會直接登入
+      if (data.session) {
+        navigation.replace('OnboardingName');
+      } else {
+        Alert.alert('註冊成功', '請至信箱查收驗證信後再登入');
+        navigation.replace('Login');
+      }
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -37,9 +67,14 @@ export default function SignUpScreen({ navigation }) {
 
           <TouchableOpacity 
             style={styles.createButton}
-            onPress={() => navigation.replace('OnboardingName')}
+            onPress={handleSignUp}
+            disabled={loading}
           >
-            <Text style={styles.createButtonText}>建立</Text>
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.createButtonText}>建立</Text>
+            )}
           </TouchableOpacity>
         </View>
 

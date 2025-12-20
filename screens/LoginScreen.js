@@ -1,9 +1,34 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
+import { supabase } from '../lib/supabase';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('提示', '請輸入信箱與密碼');
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email,
+      password: password,
+    });
+
+    setLoading(false);
+
+    if (error) {
+      Alert.alert('登入失敗', error.message);
+    } else {
+      // 登入成功，會觸發 App.js 中的 auth state 監聽（如果有設定）
+      // 這裡我們先簡單導向
+      navigation.replace('Home');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -42,13 +67,14 @@ export default function LoginScreen({ navigation }) {
 
           <TouchableOpacity 
             style={styles.loginButton}
-            onPress={() => navigation.replace('Home')}
+            onPress={handleLogin}
+            disabled={loading}
           >
-            <Text style={styles.loginButtonText}>登入</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.quickLoginButton}>
-            <Text style={styles.quickLoginText}>快速體驗</Text>
+            {loading ? (
+              <ActivityIndicator color="#444444" />
+            ) : (
+              <Text style={styles.loginButtonText}>登入</Text>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -122,14 +148,7 @@ const styles = StyleSheet.create({
     color: '#444444',
     fontWeight: '500',
   },
-  quickLoginButton: {
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  quickLoginText: {
-    fontSize: 14,
-    color: '#000000',
-  },
+
   footer: {
     alignItems: 'center',
     marginTop: 100,

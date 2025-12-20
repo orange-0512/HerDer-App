@@ -7,37 +7,115 @@ const COLUMN_COUNT = 3;
 const GRID_SPACING = 15;
 const ITEM_WIDTH = (width - (GRID_SPACING * (COLUMN_COUNT + 1))) / COLUMN_COUNT;
 
+import { supabase } from '../lib/supabase';
+import { results } from '../data/QuizData';
+
+// ... (Dimensions and Constants remain same)
+
 export default function DrinkBuddyScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const [filterVisible, setFilterVisible] = useState(false);
-  const [currentFilter, setCurrentFilter] = useState('newest'); // 'newest', 'oldest', 'personality'
+  const [currentFilter, setCurrentFilter] = useState('newest'); 
+  const [buddies, setBuddies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [myPersonality, setMyPersonality] = useState(null);
 
-  // Mock data for the grid with dates and personality types for sorting
-  const buddies = Array.from({ length: 12 }).map((_, index) => ({
-    id: index,
-    name: `Buddy ${index + 1}`,
-    date: new Date(2023, 0, index + 1).toISOString(), // Mock dates
-    personality: ['A', 'B', 'C', 'D', 'E'][index % 5], // Mock personality
-  }));
+  // Fetch Logic
+  React.useEffect(() => {
+    const fetchBuddies = async () => {
+      try {
+        setLoading(true);
+        // 1. Get current user
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+        const myId = session.user.id;
+
+        // 2. Get my personality
+        const { data: myProfile } = await supabase
+          .from('profiles')
+          .select('personality_type')
+          .eq('id', myId)
+          .single();
+
+        if (!myProfile || !myProfile.personality_type) {
+          setLoading(false);
+          return;
+        }
+
+        const myType = myProfile.personality_type;
+        setMyPersonality(myType);
+
+        // 3. Determine compatible types
+        // Find which types have myType in their compatible list, OR use my compatible list?
+        // Let's use standard logic: Show users who are compatible with me.
+        // Based on QuizData: results[myType].compatible has names, but we need Codes (A, B...)
+        // Actually, let's just show everyone for now, but highlight/filter compatible ones?
+        // Or strictly follow "Compatible Buddy". Let's fetch ALL for MVP to ensure data shows up.
+        
+        let query = supabase
+          .from('profiles')
+          .select('*')
+          .neq('id', myId); // Exclude self
+
+        // Optional: Filter by compatibility if desired. For now, fetch all so user sees something.
+        
+        const { data: others, error } = await query;
+        
+        if (error) throw error;
+
+        // 4. Map to UI
+        const mappedBuddies = others.filter(u => u.personality_type).map(u => ({
+          id: u.id,
+          name: u.username || '無名氏',
+          personality: u.personality_type,
+          date: u.updated_at,
+          avatarUrl: results[u.personality_type]?.image // Use personality image as placeholder avatar
+        }));
+
+        setBuddies(mappedBuddies);
+
+      } catch (err) {
+        console.error('Fetch buddies error:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBuddies();
+  }, []);
 
   const filteredBuddies = useMemo(() => {
     let sorted = [...buddies];
+    // ... (sorting logic remains same)
     if (currentFilter === 'newest') {
-      sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
+        sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
     } else if (currentFilter === 'oldest') {
-      sorted.sort((a, b) => new Date(a.date) - new Date(b.date));
+        sorted.sort((a, b) => new Date(a.date) - new Date(b.date));
     } else if (currentFilter === 'personality') {
-      sorted.sort((a, b) => a.personality.localeCompare(b.personality));
+        sorted.sort((a, b) => a.personality.localeCompare(b.personality));
     }
     return sorted;
   }, [buddies, currentFilter]);
 
-  const renderItem = ({ item }) => (
-    <View style={styles.gridItem}>
-      {/* Thumbnail Placeholder */}
-      <Text style={styles.gridItemText}>{item.personality}</Text>
-    </View>
-  );
+  const renderItem = ({ item }) => {
+    const pData = results[item.personality];
+    return (
+      <TouchableOpacity 
+        style={[styles.gridItem, { backgroundColor: pData?.cardColor || '#D9D9D9' }]}
+        onPress={() => {
+            // Future: Navigate to Buddy Profile?
+            alert(`這裡是 ${item.name} (${pData?.beverage})`);
+        }}
+      >
+        {pData?.image ? (
+            <Image source={pData.image} style={styles.gridImage} />
+        ) : (
+            <Text style={styles.gridItemText}>{item.personality}</Text>
+        )}
+        <Text style={styles.gridName} numberOfLines={1}>{item.name}</Text>
+      </TouchableOpacity>
+    );
+  };
 
   const filterOptions = [
     { id: 'newest', label: '從新到舊' },
@@ -223,9 +301,27 @@ const styles = StyleSheet.create({
     width: ITEM_WIDTH,
     height: ITEM_WIDTH,
     backgroundColor: '#D9D9D9', // Gray placeholder
-    borderRadius: 0, // Square as per design
+    borderRadius: 20, // Rounded corners
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  gridImage: {
+    width: '80%',
+    height: '80%',
+    resizeMode: 'contain',
+    marginBottom: 5,
+  },
+  gridName: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#333333',
+    textAlign: 'center',
   },
   gridItemText: {
     color: '#888',

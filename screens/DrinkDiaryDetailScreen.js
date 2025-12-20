@@ -3,6 +3,9 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, TextInput, ScrollView 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 
+import { supabase } from '../lib/supabase';
+// ... other imports ...
+
 export default function DrinkDiaryDetailScreen({ navigation, route, entry: propEntry, onClose, onSave, isOverlay }) {
   const insets = useSafeAreaInsets();
   // Support both navigation params and direct props
@@ -11,36 +14,76 @@ export default function DrinkDiaryDetailScreen({ navigation, route, entry: propE
   const sugarLabels = ['無糖', '一分糖', '微糖', '半糖', '多糖', '正常'];
   const iceLabels = ['無冰', '一分冰', '微冰', '半冰', '多冰', '正常'];
 
-  const handleSaveAndClose = () => {
-    const entryData = {
-      name: name || '未命名飲料',
-      date,
-      description,
-      sugarValue: sugar,
-      iceValue: ice,
-      sugar: sugarLabels[sugar].split('\n')[0], // Get simple label
-      ice: iceLabels[ice].split('\n')[0],
-      price: parseInt(price) || 0,
-      store
-    };
-
-    if (onSave) {
-      onSave(entryData);
-    } else {
-      // Fallback if used without onSave (e.g. standalone navigation)
-      if (onClose) onClose();
-      else if (navigation) navigation.goBack();
-    }
-  };
-
   const [name, setName] = useState(entry?.name || '');
-  const [date, setDate] = useState(entry?.date || '2025.12.18 THR');
+  const [date, setDate] = useState(entry?.date || new Date().toLocaleDateString('zh-TW', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short'
+  }).toUpperCase().replace(/\//g, '.'));
   const [description, setDescription] = useState(entry?.description || '');
-  const [sugar, setSugar] = useState(entry?.sugarValue || 2); // 0-4
-  const [ice, setIce] = useState(entry?.iceValue || 2); // 0-4
+  const [sugar, setSugar] = useState(typeof entry?.sugarValue !== 'undefined' ? entry.sugarValue : 2); // 0-4
+  const [ice, setIce] = useState(typeof entry?.iceValue !== 'undefined' ? entry.iceValue : 2); // 0-4
   const [price, setPrice] = useState(entry?.price?.toString() || '');
   const [store, setStore] = useState(entry?.store || '');
   const [suggestions, setSuggestions] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const handleSaveAndClose = async () => {
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        // Handle unauthenticated case
+        console.warn("No session found");
+        setLoading(false);
+        return;
+      }
+
+      const userId = session.user.id;
+      const diaryData = {
+        drink_name: name || '未命名飲料',
+        notes: description,
+        sugar_level: sugarLabels[sugar].split('\n')[0],
+        ice_level: iceLabels[ice].split('\n')[0],
+        price: parseInt(price) || 0,
+        store_name: store,
+        user_id: userId,
+        // We might want to store raw slider values if needed, or parse them back
+      };
+
+      let error;
+      if (entry.id) {
+        // Update
+        const { error: updateError } = await supabase
+          .from('drink_diaries')
+          .update(diaryData)
+          .eq('id', entry.id);
+        error = updateError;
+      } else {
+        // Create
+        const { error: insertError } = await supabase
+          .from('drink_diaries')
+          .insert(diaryData);
+        error = insertError;
+      }
+
+      if (error) {
+        console.error('Save failed:', error.message);
+      } else {
+        if (onSave) {
+          onSave(diaryData); // Trigger parent refresh
+        } else {
+           if (onClose) onClose();
+           else if (navigation) navigation.goBack();
+        }
+      }
+    } catch (err) {
+      console.error('Exception saving:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const MOCK_STORES = [
     '50嵐', '可不可熟成紅茶', '清心福全', '麻古茶坊', '迷客夏',

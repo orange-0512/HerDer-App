@@ -1,12 +1,34 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Image } from 'react-native';
+
+import { supabase } from '../lib/supabase';
+// ... other imports ...
 
 export default function OnboardingBioScreen({ navigation, route }) {
   const [bio, setBio] = useState('');
   const { name } = route.params || {};
+  const [loading, setLoading] = useState(false);
 
-  const handleNext = () => {
-    navigation.replace('OnboardingStartQuiz', { name: name, bio: bio });
+  const handleNext = async () => {
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        // If bio is empty, use default or empty string
+        const bioToSave = bio.trim() || '這傢伙很懶，什麼都沒寫'; 
+        const { error } = await supabase
+          .from('profiles')
+          .update({ bio: bioToSave, updated_at: new Date() })
+          .eq('id', session.user.id);
+        
+        if (error) console.error('Error saving bio:', error);
+      }
+    } catch (e) {
+      console.error('Exception saving bio:', e);
+    } finally {
+      setLoading(false);
+      navigation.replace('OnboardingStartQuiz', { name: name, bio: bio });
+    }
   };
 
   return (
@@ -18,6 +40,15 @@ export default function OnboardingBioScreen({ navigation, route }) {
         <View style={styles.textContainer}>
           <Text style={styles.title}>簡單的介紹你自己吧！</Text>
           <Text style={styles.subtitle}>讓飲伴可以更快的認識你</Text>
+        </View>
+
+        {/* Illustration */}
+        <View style={styles.imageContainer}>
+          <Image 
+            source={require('../assets/onboarding_bio.png')} 
+            style={styles.illustration}
+            resizeMode="contain"
+          />
         </View>
 
         <View style={styles.inputContainer}>
@@ -64,26 +95,38 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: 20, // Reduced
+    marginTop: 20,
   },
   title: {
     fontSize: 28,
     fontWeight: '900',
     color: '#000000',
     marginBottom: 15,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#000000',
+    textAlign: 'center',
+  },
+  imageContainer: {
+    alignItems: 'center',
+    marginBottom: 20,
+    height: 120, // Fixed height
+  },
+  illustration: {
+    width: '100%',
+    height: '100%',
   },
   inputContainer: {
-    marginBottom: 60,
+    marginBottom: 30, // Reduced
   },
   input: {
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    height: 180,
+    height: 150, // Slightly reduced
     padding: 20,
     fontSize: 16,
     color: '#000000',

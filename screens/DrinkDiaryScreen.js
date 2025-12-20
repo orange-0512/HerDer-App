@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, FlatList, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import DrinkDiaryDetailScreen from './DrinkDiaryDetailScreen';
+import { supabase } from '../lib/supabase';
+import DrinkDiaryDetailScreen from './DrinkDiaryDetailScreen'; // Restored import
 
 export default function DrinkDiaryScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -10,59 +10,53 @@ export default function DrinkDiaryScreen({ navigation }) {
   const [modalVisible, setModalVisible] = useState(false);
   const [entries, setEntries] = useState([]);
 
-  // Load entries from storage on mount
-  React.useEffect(() => {
-    const loadEntries = async () => {
-      try {
-        const savedEntries = await AsyncStorage.getItem('diaryEntries');
-        if (savedEntries) {
-          setEntries(JSON.parse(savedEntries));
-        } else {
-          // Initial mock data if storage is empty
-          const initialData = Array.from({ length: 5 }).map((_, index) => ({
-            id: index,
-            name: '飲料名稱',
-            date: '2025.12.18 THR',
-            price: 50,
-            sugar: '微糖',
-            ice: '微冰',
-            sugarValue: 2,
-            iceValue: 2,
-            store: '',
-            description: ''
-          }));
-          setEntries(initialData);
-          await AsyncStorage.setItem('diaryEntries', JSON.stringify(initialData));
-        }
-      } catch (error) {
-        console.error('Failed to load diary entries:', error);
+  const fetchEntries = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('drink_diaries')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching diaries:', error.message);
+      } else {
+        // Map Supabase data structure to our UI model
+        const mappedEntries = data.map(item => ({
+          id: item.id,
+          name: item.drink_name,
+          date: new Date(item.created_at).toLocaleDateString('zh-TW', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            weekday: 'short'
+          }).toUpperCase().replace(/\//g, '.'),
+          price: item.price,
+          sugar: item.sugar_level,
+          ice: item.ice_level,
+          store: item.store_name,
+          description: item.notes,
+          // We'll need to handle sugarValue/iceValue if they are needed for editing logic later
+        }));
+        setEntries(mappedEntries);
       }
-    };
-    loadEntries();
-  }, []);
+    } catch (err) {
+      console.error('Exception fetching:', err);
+    }
+  };
+
+  // Initial load and reload on focus
+  React.useEffect(() => {
+    fetchEntries();
+    const unsubscribe = navigation.addListener('focus', () => {
+      fetchEntries();
+    });
+    return unsubscribe;
+  }, [navigation]);
 
   const handleSave = async (entryData) => {
-    let newEntries;
-    if (selectedEntry) {
-      // Update existing
-      newEntries = entries.map(item => item.id === selectedEntry.id ? { ...item, ...entryData } : item);
-    } else {
-      // Create new
-      const newEntry = {
-        id: Date.now(),
-        ...entryData
-      };
-      newEntries = [newEntry, ...entries]; // Add to top (newest)
-    }
-    
-    setEntries(newEntries);
+    // Ideally this call is moved to DetailScreen, but we can trigger refresh here
     setModalVisible(false);
-    
-    try {
-      await AsyncStorage.setItem('diaryEntries', JSON.stringify(newEntries));
-    } catch (error) {
-      console.error('Failed to save diary entry:', error);
-    }
+    fetchEntries(); // Refresh list after save
   };
 
   const renderItem = ({ item }) => (

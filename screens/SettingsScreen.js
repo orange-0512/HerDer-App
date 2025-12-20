@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { supabase } from '../lib/supabase';
 import { results } from '../data/QuizData';
 
 export default function SettingsScreen({ navigation, userName, userPersonality }) {
@@ -13,6 +14,13 @@ export default function SettingsScreen({ navigation, userName, userPersonality }
     { id: 'agreement', label: '用戶協議', screen: 'UserAgreement' },
   ];
 
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error('Logout failed:', error.message);
+    }
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ScrollView contentContainerStyle={styles.contentContainer}>
@@ -20,9 +28,9 @@ export default function SettingsScreen({ navigation, userName, userPersonality }
         <View style={styles.userInfo}>
           <View style={styles.avatarContainer}>
              {/* Avatar Display */}
-             {userPersonality && results[userPersonality]?.image ? (
+             {userPersonality && results[userPersonality]?.avatar ? (
                 <View style={[styles.avatarPlaceholder, { backgroundColor: results[userPersonality].backgroundColor, overflow: 'hidden' }]}>
-                   <Image source={results[userPersonality].image} style={{ width: '100%', height: '100%', resizeMode: 'cover' }} />
+                   <Image source={results[userPersonality].avatar} style={{ width: '100%', height: '100%', resizeMode: 'cover' }} />
                 </View>
              ) : (
                 <View style={styles.avatarPlaceholder}>
@@ -49,7 +57,7 @@ export default function SettingsScreen({ navigation, userName, userPersonality }
           {/* Logout Button */}
           <TouchableOpacity 
             style={[styles.menuItem, styles.logoutButton]}
-            onPress={() => navigation.navigate('Intro')}
+            onPress={handleLogout}
           >
             <Text style={[styles.menuLabel, styles.logoutButtonText]}>登出</Text>
           </TouchableOpacity>
@@ -57,7 +65,6 @@ export default function SettingsScreen({ navigation, userName, userPersonality }
       </ScrollView>
 
       {/* Bottom Navigation (Placeholder - should be handled by App.js or a shared layout) */}
-      {/* For now, we assume this screen is pushed onto the stack or replaces the content area */}
       <View style={styles.bottomNavPlaceholder}>
           <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('Home')}>
             <Image source={require('../assets/icon_nav_home.png')} style={styles.navIconImage} />
@@ -110,7 +117,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: '#FFE4B5', // Light orange/beige
+    backgroundColor: '#FFE4B5',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 4,
@@ -131,10 +138,10 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   menuItem: {
-    backgroundColor: '#C8EF1E', // Lime Green
-    borderRadius: 25,
-    paddingVertical: 15,
-    paddingHorizontal: 30,
+    backgroundColor: '#C8EF1E',
+    borderRadius: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -145,7 +152,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   menuLabel: {
-    fontSize: 18,
+    fontSize: 16,
     color: '#000000',
     fontWeight: 'bold',
     letterSpacing: 1,
@@ -156,7 +163,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   logoutButton: {
-    backgroundColor: '#333333', // Dark Gray
+    backgroundColor: '#333333',
     marginTop: 20,
     justifyContent: 'center',
   },

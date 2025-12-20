@@ -3,6 +3,7 @@ export const dailyQuestions = [
   {
     id: 1,
     question: "早上醒來，你最想先解決哪件事？",
+    image: require('../assets/daily_quiz_q1.png'),
     options: [
       { text: "A. 檢查今日 To-do List，規劃效率路線。", value: 1000 },
       { text: "B. 先把手機設成勿擾，享受片刻安寧。", value: 2000 },
@@ -12,6 +13,7 @@ export const dailyQuestions = [
   {
     id: 2,
     question: "假如今天只能穿一種顏色，你會選？",
+    image: require('../assets/daily_quiz_q2.png'),
     options: [
       { text: "A. 亮黃/螢光色系，自帶 Spotlight 登場。", value: 100 },
       { text: "B. 米白/大地色系，舒適又耐看。", value: 200 },
@@ -21,6 +23,7 @@ export const dailyQuestions = [
   {
     id: 3,
     question: "午餐後，你最無法忍受哪個情況？",
+    image: require('../assets/daily_quiz_q3.png'),
     options: [
       { text: "A. 必須回覆訊息，但訊息量堆積如山。", value: 10 },
       { text: "B. 飯後血糖飆升，但下午有個重要會議。", value: 20 },
@@ -30,6 +33,7 @@ export const dailyQuestions = [
   {
     id: 4,
     question: "結束一天，\n你希望以什麼聲音作為背景？",
+    image: require('../assets/daily_quiz_q4.png'),
     options: [
       { text: "A. 窗外的雨聲或風聲，帶點微涼的愜意。", value: 1 },
       { text: "B. 電視劇或綜藝節目的聲音，熱鬧又放鬆。", value: 2 },

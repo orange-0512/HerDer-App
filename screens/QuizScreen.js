@@ -3,11 +3,14 @@ import { View, StyleSheet, SafeAreaView } from 'react-native';
 import SingleChoiceQuestion from '../components/SingleChoiceQuestion';
 import { questions } from '../data/QuizData';
 
-export default function QuizScreen({ navigation }) {
+export default function QuizScreen({ navigation, route }) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [scores, setScores] = useState({
     A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, G: 0, H: 0, I: 0
   });
+
+  // Get user data passed from Onboarding
+  const { name, bio } = route.params || {};
 
   const currentQuestion = questions[currentQuestionIndex];
 
@@ -27,8 +30,8 @@ export default function QuizScreen({ navigation }) {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
     } else {
-      // Quiz Finished
-      navigation.replace('Loading', { scores: newScores });
+      // Quiz Finished - Pass name and bio along
+      navigation.replace('Loading', { scores: newScores, name, bio });
     }
   };
 

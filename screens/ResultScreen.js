@@ -1,13 +1,22 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, StyleSheet, TouchableOpacity, Text, SafeAreaView } from 'react-native';
 import ResultCard from '../components/ResultCard';
 import { results } from '../data/QuizData';
+import { supabase } from '../lib/supabase';
 
 export default function ResultScreen({ navigation, route }) {
   const { params } = route;
   const scores = params ? params.scores : null;
+  // Try to get name/bio from params if passed through the flow
+  const tempName = params?.name;
+  const tempBio = params?.bio;
 
   const calculateResult = () => {
+    // If resultType is passed directly, use it
+    if (params && params.resultType) {
+      return params.resultType;
+    }
+
     if (!scores) return 'A'; // Default to A for testing
     
     let maxScore = -1;
@@ -28,6 +37,39 @@ export default function ResultScreen({ navigation, route }) {
 
   const resultType = calculateResult();
   const resultData = results[resultType];
+
+  useEffect(() => {
+    const saveResultToSupabase = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          const updates = {
+            id: session.user.id,
+            personality_type: resultType,
+            updated_at: new Date(),
+          };
+
+          // If name or bio are passed, update them too
+          if (tempName) updates.username = tempName;
+          if (tempBio) updates.bio = tempBio;
+
+          const { error } = await supabase
+            .from('profiles')
+            .upsert(updates);
+
+          if (error) {
+            console.error('Error updating profile:', error);
+          } else {
+            console.log('Profile updated with result:', resultType);
+          }
+        }
+      } catch (e) {
+        console.error('Exception updating profile:', e);
+      }
+    };
+
+    saveResultToSupabase();
+  }, [resultType, tempName, tempBio]);
 
   const handleRestart = () => {
     if (navigation.finishQuiz) {

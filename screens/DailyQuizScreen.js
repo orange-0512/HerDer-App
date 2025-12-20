@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dailyQuestions } from '../data/DailyQuizData';
 
@@ -52,8 +52,16 @@ export default function DailyQuizScreen({ navigation }) {
         {/* Question */}
         <Text style={styles.questionText}>{currentQuestion.question}</Text>
 
-        {/* Image Placeholder */}
-        <View style={styles.imagePlaceholder} />
+        {/* Image Display */}
+        {currentQuestion.image ? (
+          <Image 
+            source={currentQuestion.image} 
+            style={styles.questionImage} 
+            resizeMode="contain"
+          />
+        ) : (
+          <View style={styles.imagePlaceholder} />
+        )}
 
         {/* Options */}
         <View style={styles.optionsContainer}>
@@ -145,6 +153,12 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 250,
     backgroundColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 12,
+    marginBottom: 30,
+  },
+  questionImage: {
+    width: '100%',
+    height: 250,
     borderRadius: 12,
     marginBottom: 30,
   },

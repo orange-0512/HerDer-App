@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { supabase } from './lib/supabase';
 import SplashScreen from './screens/SplashScreen';
 import IntroScreen from './screens/IntroScreen';
+import WelcomeScreen from './screens/WelcomeScreen';
 import HomeScreen from './screens/HomeScreen';
 import QuizScreen from './screens/QuizScreen';
 import LoadingScreen from './screens/LoadingScreen';
@@ -32,24 +34,98 @@ import UserAgreementScreen from './screens/UserAgreementScreen';
 import NotificationScreen from './screens/NotificationScreen';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('login');
+  const [session, setSession] = useState(null);
+  const [currentScreen, setCurrentScreen] = useState('splash');
   const [quizScores, setQuizScores] = useState(null);
   const [dailyAnswers, setDailyAnswers] = useState(null);
   const [userPersonality, setUserPersonality] = useState(null);
   const [userName, setUserName] = useState('User Name');
   const [userBio, setUserBio] = useState('');
   const [navParams, setNavParams] = useState({});
+  const [isQuickExperience, setIsQuickExperience] = useState(false);
+
+  useEffect(() => {
+    // 檢查初始 session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      // 如果已經有 session，splash 結束後應該去 home
+      // 但我們在這裡只是紀錄狀態
+    });
+
+    // 監聽 auth 狀態變化
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (session) {
+        // Login success
+        // If we are switching users, we might want to refresh profile data, 
+        // but for now let's rely on the screens fetching their own data.
+        
+        // If coming from login/signup/welcome, navigate home
+        setCurrentScreen((prev) => {
+          if (['login', 'signup', 'welcome'].includes(prev)) return 'home';
+          return prev;
+        });
+      } else {
+        // Logout - Clear all user state
+        setQuizScores(null);
+        setDailyAnswers(null);
+        setUserPersonality(null);
+        setUserName('User Name');
+        setUserBio('');
+        setNavParams({});
+        setIsQuickExperience(false);
+        
+        setCurrentScreen('welcome');
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleSplashComplete = () => {
+    if (session) {
+      setCurrentScreen('home');
+    } else {
+      setCurrentScreen('welcome');
+    }
+  };
 
   const renderScreen = () => {
     switch (currentScreen) {
+      case 'splash':
+        return <SplashScreen onComplete={() => setCurrentScreen('welcome')} />;
+      
+      // case 'intro':
+      //   return <IntroScreen onStart={() => setCurrentScreen('welcome')} />; // Skipped
+
+      case 'welcome': // New Case
+        return (
+          <WelcomeScreen 
+            navigation={{
+              navigate: (screen) => {
+                if (screen === 'Login') setCurrentScreen('login');
+                if (screen === 'SignUp') setCurrentScreen('signup');
+                if (screen === 'QuickExperience') {
+                  setIsQuickExperience(true);
+                  setCurrentScreen('dailyQuiz');
+                }
+              }
+            }}
+          />
+        );
+
       case 'login':
         return (
           <LoginScreen 
             navigation={{
               replace: (screen) => {
-                if (screen === 'Home') setCurrentScreen('home');
+                if (screen === 'Home') {
+                  setIsQuickExperience(false);
+                  setCurrentScreen('home');
+                }
                 if (screen === 'SignUp') setCurrentScreen('signup');
-              }
+              },
+              goBack: () => setCurrentScreen('welcome') // Add goBack if needed, or rely on replace
             }}
           />
         );
@@ -59,9 +135,13 @@ export default function App() {
           <SignUpScreen 
             navigation={{
               replace: (screen) => {
-                if (screen === 'OnboardingName') setCurrentScreen('onboardingName');
+                if (screen === 'OnboardingName') {
+                  setIsQuickExperience(false);
+                  setCurrentScreen('onboardingName');
+                }
                 if (screen === 'Login') setCurrentScreen('login');
-              }
+              },
+              goBack: () => setCurrentScreen('welcome')
             }}
           />
         );
@@ -106,12 +186,6 @@ export default function App() {
             }}
           />
         );
-
-      case 'splash':
-        return <SplashScreen onComplete={() => setCurrentScreen('intro')} />;
-      
-      case 'intro':
-        return <IntroScreen onStart={() => setCurrentScreen('home')} />;
       
       case 'home':
         return (
@@ -165,18 +239,23 @@ export default function App() {
         return (
           <ResultScreen
             navigation={{
-              popToTop: () => setCurrentScreen('home'),
+              popToTop: () => {
+                setNavParams({});
+                setCurrentScreen('home');
+              },
               finishQuiz: (resultType) => {
                 setUserPersonality(resultType);
+                setNavParams({});
                 setCurrentScreen('home');
               },
               replace: (screen) => {
                 if (screen === 'Quiz') {
+                  setNavParams({});
                   setCurrentScreen('quiz');
                 }
               },
             }}
-            route={{ params: { scores: quizScores } }}
+            route={{ params: { scores: quizScores, ...navParams } }}
           />
         );
       
@@ -184,7 +263,13 @@ export default function App() {
         return (
           <DailyQuizScreen
             navigation={{
-              close: () => setCurrentScreen('home'),
+              close: () => {
+                 if (isQuickExperience) {
+                    setCurrentScreen('welcome'); // Quick experience close goes back to welcome
+                 } else {
+                    setCurrentScreen('home');
+                 }
+              },
               replace: (screen, params) => {
                 if (screen === 'DailyResult') {
                   setDailyAnswers(params.answers);
@@ -199,8 +284,15 @@ export default function App() {
       case 'dailyResult':
         return (
           <DailyResultScreen
+            isQuickExperience={isQuickExperience} // Pass prop
             navigation={{
-              popToTop: () => setCurrentScreen('home'),
+              popToTop: () => {
+                 if (isQuickExperience) {
+                    setCurrentScreen('welcome'); // Quick experience finish goes back to welcome
+                 } else {
+                    setCurrentScreen('home');
+                 }
+              },
               navigate: (screen) => {
                 if (screen === 'DrinkBuddyResult') {
                   setCurrentScreen('drinkBuddyResult');
@@ -315,6 +407,7 @@ export default function App() {
                 if (screen === 'UserAgreement') setCurrentScreen('userAgreement');
                 if (screen === 'Home') setCurrentScreen('home');
                 if (screen === 'DrinkDiary') setCurrentScreen('drinkDiary');
+                if (screen === 'Intro') setCurrentScreen('intro'); // Logout logic
               }
             }}
           />
@@ -330,8 +423,12 @@ export default function App() {
             onUpdateBio={setUserBio}
             navigation={{
               goBack: () => setCurrentScreen('settings'),
-              navigate: (screen) => {
+              navigate: (screen, params) => {
                 if (screen === 'Quiz') setCurrentScreen('quiz');
+                if (screen === 'Result') {
+                  setNavParams(params);
+                  setCurrentScreen('result');
+                }
               }
             }}
           />
@@ -374,7 +471,7 @@ export default function App() {
         );
       
       default:
-        return <LoginScreen navigation={{ replace: (screen) => screen === 'Home' ? setCurrentScreen('home') : setCurrentScreen('signup') }} />;
+        return <WelcomeScreen navigation={{ navigate: (screen) => screen === 'Login' ? setCurrentScreen('login') : setCurrentScreen('signup') }} />;
     }
   };
 

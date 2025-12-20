@@ -1,17 +1,24 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { results } from '../data/QuizData';
 
 export default function ResultCard({ result, onRestart }) {
   const { 
     beverage, 
     title, 
     description,
+    image,
     backgroundColor,
     cardColor,
     textColor,
     compatible, 
     incompatible 
   } = result;
+
+  const getAvatarByName = (name) => {
+    const match = Object.values(results).find(r => r.beverage === name);
+    return match ? match.avatar : null;
+  };
 
   return (
     <ScrollView 
@@ -28,8 +35,12 @@ export default function ResultCard({ result, onRestart }) {
         </Text>
       </View>
 
-      {/* Image Placeholder - Rectangle 24 */}
-      <View style={styles.imagePlaceholder} />
+      {/* Character Image */}
+      <Image 
+        source={image} 
+        style={styles.characterImage} 
+        resizeMode="contain"
+      />
 
       {/* Traits Card - 人格特質說明 */}
       <View style={[styles.card, { backgroundColor: cardColor }]}>
@@ -72,8 +83,12 @@ export default function ResultCard({ result, onRestart }) {
           <View style={styles.drinksRow}>
             {compatible.map((drink, index) => (
               <View key={index} style={styles.drinkItem}>
-                <View style={[styles.colorCircle, { backgroundColor: drink.color }]} />
-                <Text style={[styles.drinkName, { color: textColor }]} numberOfLines={2}>
+                <Image 
+                  source={getAvatarByName(drink.name)} 
+                  style={styles.avatarCircle} 
+                  resizeMode="cover"
+                />
+                <Text style={[styles.drinkName, { color: textColor }]}>
                   {drink.name}
                 </Text>
               </View>
@@ -89,8 +104,12 @@ export default function ResultCard({ result, onRestart }) {
           <View style={styles.drinksRow}>
             {incompatible.map((drink, index) => (
               <View key={index} style={styles.drinkItem}>
-                <View style={[styles.colorCircle, { backgroundColor: drink.color }]} />
-                <Text style={[styles.drinkName, { color: textColor }]} numberOfLines={2}>
+                <Image 
+                  source={getAvatarByName(drink.name)} 
+                  style={styles.avatarCircle} 
+                  resizeMode="cover"
+                />
+                <Text style={[styles.drinkName, { color: textColor }]}>
                   {drink.name}
                 </Text>
               </View>
@@ -140,18 +159,16 @@ const styles = StyleSheet.create({
     lineHeight: 50,
     letterSpacing: 2,
   },
-  imagePlaceholder: {
+  characterImage: {
     width: '100%',
     height: 140,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    borderRadius: 10,
-    marginBottom: 18,
+    marginBottom: 20,
   },
   card: {
     width: '100%',
     borderRadius: 20,
-    padding: 20,
-    marginBottom: 18,
+    padding: 24, // Increased padding
+    marginBottom: 10,
     shadowColor: '#000',
     shadowOffset: { width: 4, height: 4 },
     shadowOpacity: 0.25,
@@ -160,49 +177,52 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     // 內文
-    fontSize: 16,
+    fontSize: 18, // Slightly larger
     fontWeight: 'bold',
-    lineHeight: 25,
+    lineHeight: 28,
     letterSpacing: 2,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   cardDescription: {
     // 大內文
-    fontSize: 14,
+    fontSize: 15, // Slightly larger
     fontWeight: '600',
-    lineHeight: 17.5,
-    letterSpacing: 2,
+    lineHeight: 22,
+    letterSpacing: 1.5,
   },
   statsContainer: {
     flexDirection: 'row',
-    gap: 15,
+    gap: 12, // Reduced gap
+    alignItems: 'center',
   },
   cupPlaceholder: {
-    width: 60,
-    height: 80,
+    width: 80,
+    height: 110,
     backgroundColor: 'rgba(0,0,0,0.1)',
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#666',
   },
   cupText: {
-    fontSize: 10,
+    fontSize: 12,
     color: '#666',
   },
   statsTextContainer: {
     flex: 1,
-    gap: 10,
+    gap: 8,
   },
   statsText: {
     // 選項文字
-    fontSize: 12,
-    lineHeight: 15,
-    letterSpacing: 1,
+    fontSize: 11, // Reduced font size
+    lineHeight: 16,
+    letterSpacing: 0.5, // Reduced letter spacing
   },
   hashtagContainer: {
     flexDirection: 'row',
-    gap: 5,
-    marginTop: 5,
+    gap: 8,
+    marginTop: 8,
   },
   hashtag: {
     // 選項文字
@@ -214,41 +234,43 @@ const styles = StyleSheet.create({
   compatibilitySection: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 18,
+    marginBottom: 15, // Reduced from 25 to move button up
   },
   compatibilityCard: {
     flex: 1,
-    height: 130,
+    height: 135,
     backgroundColor: '#FFE8E0',
     borderRadius: 20,
-    padding: 10,
+    padding: 12,
     shadowColor: '#000',
     shadowOffset: { width: 4, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
     elevation: 5,
+    justifyContent: 'space-between',
   },
   compatibilityPill: {
     position: 'absolute',
     top: 0,
     left: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderTopLeftRadius: 20,
-    borderBottomRightRadius: 10,
+    borderBottomRightRadius: 12,
+    zIndex: 1,
   },
   pillText: {
-    fontSize: 10,
+    fontSize: 11,
     color: '#fff',
     fontWeight: 'bold',
-    lineHeight: 12,
+    lineHeight: 14,
     letterSpacing: 1,
   },
   drinksRow: {
     flexDirection: 'row',
-    marginTop: 35,
+    marginTop: 30,
     justifyContent: 'space-around',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flex: 1,
   },
   drinkItem: {
@@ -256,31 +278,36 @@ const styles = StyleSheet.create({
     gap: 8,
     flex: 1,
   },
-  colorCircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+  avatarCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 2,
+    borderColor: '#fff',
+    backgroundColor: '#fff',
   },
   drinkName: {
     // 選項文字
     fontSize: 10,
-    fontWeight: 'normal',
+    fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 12,
-    letterSpacing: 1,
+    lineHeight: 14,
+    letterSpacing: 0.5,
+    width: 70,
   },
   shareButton: {
     alignSelf: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 20, // Reduced from 24
+    paddingVertical: 10, // Reduced from 12
     borderRadius: 360,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    marginBottom: 20,
   },
   shareButtonText: {
     // 選項文字
-    fontSize: 12,
-    fontWeight: 'normal',
-    lineHeight: 15,
-    letterSpacing: 1,
+    fontSize: 13, // Reduced from 14
+    fontWeight: '600',
+    lineHeight: 18,
+    letterSpacing: 1.5,
   },
 });
