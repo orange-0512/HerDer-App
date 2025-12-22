@@ -1,10 +1,13 @@
 import React, { useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, Text, SafeAreaView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Text, SafeAreaView, Share } from 'react-native';
 import ResultCard from '../components/ResultCard';
 import { results } from '../data/QuizData';
 import { supabase } from '../lib/supabase';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 export default function ResultScreen({ navigation, route }) {
+  const insets = useSafeAreaInsets();
   const { params } = route;
   const scores = params ? params.scores : null;
   // Try to get name/bio from params if passed through the flow
@@ -81,18 +84,27 @@ export default function ResultScreen({ navigation, route }) {
     }
   };
 
+  const handleShare = async () => {
+    try {
+      const message = `我在喝Der測出的飲料人格是「${resultData.beverage}」！\n\n${resultData.description}\n\n快來測測你的飲料人格！\n#HerDer #飲料人格測驗`;
+      const result = await Share.share({
+        message: message,
+      });
+    } catch (error) {
+      console.log(error.message);
+    }
+  };
+
   return (
-    <View style={styles.container}>
-      <ResultCard result={resultData} onRestart={handleRestart} />
-      
-      {/* Close Button */}
-      <SafeAreaView style={styles.safeArea}>
-        <TouchableOpacity style={styles.closeButton} onPress={handleRestart}>
-          <View style={styles.closeIconCircle}>
-            <Text style={styles.closeIconText}>✕</Text>
-          </View>
+    <View style={[styles.container, { backgroundColor: resultData.backgroundColor, paddingBottom: insets.bottom }]}>
+      {/* Top Bar for Close */}
+      <View style={[styles.topBar, { top: insets.top + 15 }]}>
+        <TouchableOpacity onPress={handleRestart} style={styles.closeButton}>
+          <Text style={styles.closeButtonText}>✕</Text>
         </TouchableOpacity>
-      </SafeAreaView>
+      </View>
+
+      <ResultCard result={resultData} onRestart={handleRestart} onShare={handleShare} />
     </View>
   );
 }
@@ -101,27 +113,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  safeArea: {
+  topBar: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    left: 0,
-    alignItems: 'flex-end',
-    pointerEvents: 'box-none', // Allow touches to pass through safe area view itself
+    top: 10, 
+    right: 20,
+    zIndex: 999,
   },
   closeButton: {
-    padding: 20,
-    marginRight: 10,
-  },
-  closeIconCircle: {
-    width: 30,
-    height: 30,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    borderRadius: 15,
+    width: 36,
+    height: 36,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  closeIconText: {
+  closeButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',

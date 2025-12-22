@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Image } from 'react-native';
 import { supabase } from '../lib/supabase';
 
 export default function LoginScreen({ navigation }) {
@@ -37,7 +37,7 @@ export default function LoginScreen({ navigation }) {
         style={styles.content}
       >
         <View style={styles.logoContainer}>
-          <Text style={styles.logoText}>喝Der</Text>
+          <Image source={require('../assets/logo.png')} style={styles.logoImage} resizeMode="contain" />
         </View>
 
         <View style={styles.formContainer}>
@@ -103,10 +103,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 60,
   },
-  logoText: {
-    fontSize: 48,
-    fontWeight: 'bold',
-    color: '#000000',
+  logoImage: {
+    width: 250,
+    height: 100,
   },
   formContainer: {
     width: '100%',

@@ -10,8 +10,6 @@ const ITEM_WIDTH = (width - (GRID_SPACING * (COLUMN_COUNT + 1))) / COLUMN_COUNT;
 import { supabase } from '../lib/supabase';
 import { results } from '../data/QuizData';
 
-// ... (Dimensions and Constants remain same)
-
 export default function DrinkBuddyScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const [filterVisible, setFilterVisible] = useState(false);
@@ -45,19 +43,11 @@ export default function DrinkBuddyScreen({ navigation }) {
         const myType = myProfile.personality_type;
         setMyPersonality(myType);
 
-        // 3. Determine compatible types
-        // Find which types have myType in their compatible list, OR use my compatible list?
-        // Let's use standard logic: Show users who are compatible with me.
-        // Based on QuizData: results[myType].compatible has names, but we need Codes (A, B...)
-        // Actually, let's just show everyone for now, but highlight/filter compatible ones?
-        // Or strictly follow "Compatible Buddy". Let's fetch ALL for MVP to ensure data shows up.
-        
+        // 3. Fetch all other profiles
         let query = supabase
           .from('profiles')
           .select('*')
           .neq('id', myId); // Exclude self
-
-        // Optional: Filter by compatibility if desired. For now, fetch all so user sees something.
         
         const { data: others, error } = await query;
         
@@ -69,7 +59,8 @@ export default function DrinkBuddyScreen({ navigation }) {
           name: u.username || '無名氏',
           personality: u.personality_type,
           date: u.updated_at,
-          avatarUrl: results[u.personality_type]?.image // Use personality image as placeholder avatar
+          // Use avatar for consistent grid size
+          avatarUrl: results[u.personality_type]?.avatar 
         }));
 
         setBuddies(mappedBuddies);
@@ -86,7 +77,6 @@ export default function DrinkBuddyScreen({ navigation }) {
 
   const filteredBuddies = useMemo(() => {
     let sorted = [...buddies];
-    // ... (sorting logic remains same)
     if (currentFilter === 'newest') {
         sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
     } else if (currentFilter === 'oldest') {
@@ -99,19 +89,23 @@ export default function DrinkBuddyScreen({ navigation }) {
 
   const renderItem = ({ item }) => {
     const pData = results[item.personality];
+    // Use avatar if available, fallback to image, fallback to text
+    const imageSource = pData?.avatar || pData?.image;
+    
     return (
       <TouchableOpacity 
         style={[styles.gridItem, { backgroundColor: pData?.cardColor || '#D9D9D9' }]}
         onPress={() => {
-            // Future: Navigate to Buddy Profile?
             alert(`這裡是 ${item.name} (${pData?.beverage})`);
         }}
       >
-        {pData?.image ? (
-            <Image source={pData.image} style={styles.gridImage} />
-        ) : (
-            <Text style={styles.gridItemText}>{item.personality}</Text>
-        )}
+        <View style={styles.gridImageContainer}>
+          {imageSource ? (
+              <Image source={imageSource} style={styles.gridImage} />
+          ) : (
+              <Text style={styles.gridItemText}>{item.personality}</Text>
+          )}
+        </View>
         <Text style={styles.gridName} numberOfLines={1}>{item.name}</Text>
       </TouchableOpacity>
     );
@@ -302,8 +296,7 @@ const styles = StyleSheet.create({
     height: ITEM_WIDTH,
     backgroundColor: '#D9D9D9', // Gray placeholder
     borderRadius: 20, // Rounded corners
-    justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'center', // Center horizontally
     padding: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -311,11 +304,17 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
   },
-  gridImage: {
-    width: '80%',
-    height: '80%',
-    resizeMode: 'contain',
+  gridImageContainer: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 5,
+  },
+  gridImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'contain', 
   },
   gridName: {
     fontSize: 12,

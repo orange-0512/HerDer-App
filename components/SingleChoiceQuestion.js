@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
 const { width } = Dimensions.get('window');
 
-export default function SingleChoiceQuestion({ question, options, onNext }) {
+export default function SingleChoiceQuestion({ question, options, onNext, image }) {
   const [selectedOption, setSelectedOption] = useState(null);
 
   return (
@@ -14,12 +14,16 @@ export default function SingleChoiceQuestion({ question, options, onNext }) {
         {question}
       </Text>
 
-      {/* Image Placeholder (Gradient) */}
-      {/* <LinearGradient
-        colors={['#ffffff', 'rgba(255,255,255,0)']}
-        style={styles.imagePlaceholder}
-      /> */}
-      <View style={styles.imagePlaceholder} />
+      {/* Image Display */}
+      {image ? (
+        <Image 
+          source={image} 
+          style={styles.imageContainer} 
+          resizeMode="cover" // Change to cover or contain based on preference. Screenshot 2 is full square.
+        />
+      ) : (
+        <View style={styles.imageContainer} />
+      )}
 
       {/* Options List */}
       <View style={styles.optionsContainer}>
@@ -74,13 +78,13 @@ const styles = StyleSheet.create({
     lineHeight: 25,
     letterSpacing: 2,
   },
-  imagePlaceholder: {
+  imageContainer: {
     width: '100%',
     height: 250,
-    marginBottom: 50, // Figma gap: 50px (between text and options, but image is in between)
-    // Actually Figma has gap 50px between items. 
-    // Text -> Image -> Options.
-    borderRadius: 12, // Optional: rounded corners for better look
+    marginBottom: 50, 
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.3)', // Semi-transparent white placeholder
+    overflow: 'hidden',
   },
   optionsContainer: {
     width: '100%',

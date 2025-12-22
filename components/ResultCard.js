@@ -2,11 +2,12 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { results } from '../data/QuizData';
 
-export default function ResultCard({ result, onRestart }) {
+export default function ResultCard({ result, onRestart, onShare }) {
   const { 
     beverage, 
     title, 
     description,
+    statsDescription,
     image,
     backgroundColor,
     cardColor,
@@ -61,9 +62,7 @@ export default function ResultCard({ result, onRestart }) {
           </View>
           <View style={styles.statsTextContainer}>
             <Text style={[styles.statsText, { color: textColor }]}>
-              對流程、標準、正確性要求高。{'\n'}
-              自動承擔任務，是可靠穩固的存在。{'\n'}
-              面對變動時需要時間調整。
+              {statsDescription}
             </Text>
             <View style={styles.hashtagContainer}>
               <Text style={[styles.hashtag, { color: textColor }]}>#人格特質</Text>
@@ -72,6 +71,7 @@ export default function ResultCard({ result, onRestart }) {
           </View>
         </View>
       </View>
+
 
       {/* Compatibility Section - 合拍/不合拍對象 */}
       <View style={styles.compatibilitySection}>
@@ -121,7 +121,7 @@ export default function ResultCard({ result, onRestart }) {
       {/* Share Button */}
       <TouchableOpacity 
         style={[styles.shareButton, { borderColor: textColor }]}
-        onPress={onRestart}
+        onPress={onShare}
       >
         <Text style={[styles.shareButtonText, { color: textColor }]}>
           分享至社群

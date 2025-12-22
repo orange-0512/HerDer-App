@@ -6,7 +6,7 @@ import { dailyQuestions } from '../data/DailyQuizData';
 export default function DailyQuizScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedOption, setSelectedOption] = useState(null);
+  const [selectedOption, setSelectedOption] = useState(null); // Stores index: 0, 1, 2
   const [answers, setAnswers] = useState([]);
 
   const currentQuestion = dailyQuestions[currentQuestionIndex];
@@ -15,8 +15,9 @@ export default function DailyQuizScreen({ navigation }) {
   const handleNext = () => {
     if (selectedOption === null) return;
 
+    // selectedOption is the value (e.g., 1000), not the index.
     const newAnswers = [...answers, selectedOption];
-    
+
     if (isLastQuestion) {
       // 前往結果頁面
       navigation.replace('DailyResult', { answers: newAnswers });

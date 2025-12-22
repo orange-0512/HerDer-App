@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Linking, Share } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { calculateBeverageId, getBeverageById } from '../data/DailyQuizData';
 import { supabase } from '../lib/supabase';
@@ -12,6 +12,56 @@ export default function DailyResultScreen({ navigation, route, isQuickExperience
   // 計算飲品ID
   const beverageId = calculateBeverageId(answers);
   const beverage = getBeverageById(beverageId);
+
+  // Fake Data for Stores near National Taichung University of Education
+  const NEARBY_STORE_DATA = {
+    '五桐號': {
+      branch: '台中民權店',
+      phone: '04 2203 0111',
+      address: '403台中市西區民權路173號',
+    },
+    'M13U': { 
+       branch: '台中民權店',
+       phone: '04 2229 5000',
+       address: '403台中市西區民權路102號',
+    }, 
+    '大苦': { 
+      branch: '台中民權店',
+      phone: '04 2221 0666',
+      address: '403台中市西區民權路30號',
+    },
+    'GUIJI': { 
+      branch: '台中民權店',
+      phone: '04 2225 0505',
+      address: '403台中市西區民權路58號',
+    },
+    '50嵐': {
+      branch: '台中教育大學店', 
+      phone: '04 2218 3636',
+      address: '403台中市西區民權路140號',
+    },
+    '茶湯會': {
+      branch: '台中民權店',
+      phone: '04 2221 0000',
+      address: '403台中市西區民權路53號',
+    },
+    '八曜和茶': {
+      branch: '台中精誠店',
+      phone: '04 2327 0008',
+      address: '403台中市西區精誠路29號',
+    },
+    '得正': {
+      branch: '台中勤美店',
+      phone: '04 2301 0299',
+      address: '403台中市西區美村路一段121號',
+    },
+  };
+
+  const storeInfo = NEARBY_STORE_DATA[beverage.shop] || {
+    branch: '台中教育大學店',
+    phone: '04 2218 3000',
+    address: '403台中市西區民權路140號'
+  };
 
   useEffect(() => {
     const saveResult = async () => {
@@ -45,6 +95,41 @@ export default function DailyResultScreen({ navigation, route, isQuickExperience
     navigation.replace('DailyQuiz');
   };
 
+  const handleOpenMap = async () => {
+    const query = encodeURIComponent(storeInfo.address);
+    const url = `https://www.google.com/maps/search/?api=1&query=${query}`;
+    
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+      } else {
+        console.log("Device cannot open map URL");
+      }
+    } catch (err) {
+      console.error('An error occurred', err);
+    }
+  };
+
+  const handleShare = async () => {
+    try {
+      const result = await Share.share({
+        message: `我在喝Der測出的本日推薦手搖是「${beverage.name}」！\n\n${beverage.description}\n\n快來測測你今天要喝什麼！\n#HerDer #手搖飲推薦`,
+      });
+      if (result.action === Share.sharedAction) {
+        if (result.activityType) {
+          // shared with activity type of result.activityType
+        } else {
+          // shared
+        }
+      } else if (result.action === Share.dismissedAction) {
+        // dismissed
+      }
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ScrollView 
@@ -74,12 +159,15 @@ export default function DailyResultScreen({ navigation, route, isQuickExperience
             <Text style={styles.storeTagText}>距離你最近的店家</Text>
           </View>
           <View style={styles.storeCard}>
-            <Text style={styles.storeName}>{beverage.shop} WooTEA{'\n'}台中向上店</Text>
+            <Text style={styles.storeName}>{beverage.shop}{'\n'}{storeInfo.branch}</Text>
             <View style={styles.storeDetails}>
-              <Text style={styles.storePhone}>0423016717</Text>
-              <Text style={styles.storeAddress}>403臺中市西區向上路一段223號1樓</Text>
+              <Text style={styles.storePhone}>{storeInfo.phone}</Text>
+              <Text style={styles.storeAddress}>{storeInfo.address}</Text>
             </View>
-            <TouchableOpacity style={styles.mapButton}>
+            <TouchableOpacity 
+              style={styles.mapButton}
+              onPress={handleOpenMap}
+            >
               <Text style={styles.mapButtonText}>前往地圖</Text>
             </TouchableOpacity>
           </View>
@@ -97,7 +185,7 @@ export default function DailyResultScreen({ navigation, route, isQuickExperience
 
         {/* Secondary Actions */}
         <View style={styles.secondaryActions}>
-          <TouchableOpacity onPress={() => {/* TODO: Share */}}>
+          <TouchableOpacity onPress={handleShare}>
             <Text style={styles.secondaryActionText}>分享至社群</Text>
           </TouchableOpacity>
           <Text style={styles.separator}>|</Text>
@@ -140,11 +228,11 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   headerTitle: {
-    fontSize: 48,
+    fontSize: 42,
     fontWeight: '900',
     color: '#000000',
     textAlign: 'left', // Left align
-    lineHeight: 60,
+    lineHeight: 52,
   },
   quoteContainer: {
     width: '100%',

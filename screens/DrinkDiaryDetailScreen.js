@@ -107,6 +107,11 @@ export default function DrinkDiaryDetailScreen({ navigation, route, entry: propE
     setSuggestions([]);
   };
 
+  const handleBack = () => {
+    if (onClose) onClose();
+    else if (navigation && navigation.goBack) navigation.goBack();
+  };
+
   return (
     <View style={[
       styles.container, 

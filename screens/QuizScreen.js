@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, SafeAreaView } from 'react-native';
+import { View, StyleSheet, SafeAreaView, Image } from 'react-native';
 import SingleChoiceQuestion from '../components/SingleChoiceQuestion';
 import { questions } from '../data/QuizData';
 
@@ -19,11 +19,17 @@ export default function QuizScreen({ navigation, route }) {
 
     // Calculate score
     const selectedOption = currentQuestion.options[selectedOptionIndex];
+    if (!selectedOption) return; // Safety check
+
     const newScores = { ...scores };
     
-    Object.keys(selectedOption.scores).forEach(type => {
-      newScores[type] = (newScores[type] || 0) + selectedOption.scores[type];
-    });
+    // Check if scores exists
+    if (selectedOption.scores) {
+        Object.keys(selectedOption.scores).forEach(type => {
+        newScores[type] = (newScores[type] || 0) + selectedOption.scores[type];
+        });
+    }
+    
     setScores(newScores);
 
     // Navigate or Next Question
@@ -38,7 +44,9 @@ export default function QuizScreen({ navigation, route }) {
   return (
     <View style={styles.container}>
       <SingleChoiceQuestion
+        key={currentQuestionIndex} // Force re-mount to reset internal state
         question={currentQuestion.question}
+        image={currentQuestion.image}
         options={currentQuestion.options.map(o => o.text)}
         onNext={handleNext}
       />
@@ -52,3 +60,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#8ca2f9',
   },
 });
+
+

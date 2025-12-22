@@ -19,7 +19,7 @@ export default function WelcomeScreen({ navigation }) {
         <View style={styles.card}>
           {/* Logo */}
           <View style={styles.logoContainer}>
-            <Text style={styles.logoText}>喝Der</Text>
+            <Image source={require('../assets/logo.png')} style={styles.logoImage} resizeMode="contain" />
           </View>
 
           {/* Buttons Container */}
@@ -84,11 +84,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 40,
   },
-  logoText: {
-    fontSize: 48,
-    fontWeight: 'bold',
-    color: '#333333',
-    letterSpacing: 2,
+  logoImage: {
+    width: 200,
+    height: 80,
   },
   buttonContainer: {
     width: '100%',

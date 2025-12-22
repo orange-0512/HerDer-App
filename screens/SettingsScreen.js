@@ -28,15 +28,16 @@ export default function SettingsScreen({ navigation, userName, userPersonality }
         <View style={styles.userInfo}>
           <View style={styles.avatarContainer}>
              {/* Avatar Display */}
-             {userPersonality && results[userPersonality]?.avatar ? (
-                <View style={[styles.avatarPlaceholder, { backgroundColor: results[userPersonality].backgroundColor, overflow: 'hidden' }]}>
-                   <Image source={results[userPersonality].avatar} style={{ width: '100%', height: '100%', resizeMode: 'cover' }} />
-                </View>
-             ) : (
-                <View style={styles.avatarPlaceholder}>
-                   <Text style={styles.avatarText}>•_•</Text>
-                </View>
-             )}
+             <View style={[styles.avatarPlaceholder, { 
+                  backgroundColor: (userPersonality && results[userPersonality]?.backgroundColor) || '#FFE4B5', 
+                  overflow: 'hidden',
+                  borderWidth: 0
+             }]}>
+                <Image 
+                  source={(userPersonality && results[userPersonality]?.avatar) || require('../assets/avatar_defult.png')} 
+                  style={{ width: '100%', height: '100%', resizeMode: 'cover' }} 
+                />
+             </View>
           </View>
           <Text style={styles.userName}>{userName || 'User Name'}</Text>
         </View>
@@ -61,6 +62,16 @@ export default function SettingsScreen({ navigation, userName, userPersonality }
           >
             <Text style={[styles.menuLabel, styles.logoutButtonText]}>登出</Text>
           </TouchableOpacity>
+
+          {/* About Info */}
+          <View style={styles.aboutContainer}>
+            <View style={styles.divider} />
+            <Text style={styles.aboutTitle}>關於</Text>
+            <Text style={styles.aboutText}>版本 1.0.0</Text>
+            <View style={{ height: 10 }} />
+            <Text style={styles.aboutText}>© 2025 喝Der HERDER</Text>
+            <Text style={styles.aboutText}>Creative Commons Attribution 4.0</Text>
+          </View>
         </View>
       </ScrollView>
 
@@ -197,5 +208,28 @@ const styles = StyleSheet.create({
   navLabel: {
     fontSize: 10,
     color: '#FFFFFF',
+  },
+  aboutContainer: {
+    marginTop: 30,
+    alignItems: 'center',
+    paddingBottom: 20,
+    width: '100%',
+  },
+  divider: {
+    height: 1,
+    width: '80%',
+    backgroundColor: '#CCCCCC',
+    marginBottom: 20,
+  },
+  aboutTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#666666',
+    marginBottom: 5,
+  },
+  aboutText: {
+    fontSize: 12,
+    color: '#888888',
+    marginBottom: 3,
   },
 });

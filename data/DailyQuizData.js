@@ -60,7 +60,7 @@ export const beverages = {
   1221: { id: 1221, name: "蘋果醋青茶", shop: "大苦", description: "中度壓力下，你需要糖形果園，偷偷給自己甜蜜安撫。" },
   1222: { id: 1222, name: "蜂蜜綠茶", shop: "50嵐", description: "溫和平衡。蜂蜜的甜，剛好讓你說出今天的客套話。" },
   1223: { id: 1223, name: "四季青茶", shop: "50嵐", description: "溫和啟動，尋求經典。無聊又可靠，就像你那樣。" },
-  1231: { id: 1231, name: "燕麥曼越莓優酪乳", shop: "GUIJI", description: "輕鬆日，但腸胃有意見。用甜蜜優酪乳優雅處理它。" },
+  1231: { id: 1231, name: "燕麥蔓越莓優酪乳", shop: "GUIJI", description: "輕鬆日，但腸胃有意見。用甜蜜優酪乳優雅處理它。" },
   1232: { id: 1232, name: "百香果綠茶", shop: "茶湯會", description: "溫和但精力過剩！讓百香果的酸甜，把多餘的能量釋放掉。" },
   1233: { id: 1233, name: "翠玉綠茶", shop: "GUIJI", description: "溫和淨化日。別裝了，只是想喝杯冰涼的純茶。" },
   

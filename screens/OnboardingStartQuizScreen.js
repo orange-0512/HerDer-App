@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Image } from 'react-native';
 
 export default function OnboardingStartQuizScreen({ navigation, route }) {
   const { name, bio } = route.params || {};
@@ -20,6 +20,12 @@ export default function OnboardingStartQuizScreen({ navigation, route }) {
           <Text style={styles.title}>接下來，需要運用你的3分鐘</Text>
           <Text style={styles.subtitle}>測出你的飲料人格！</Text>
         </View>
+
+        <Image 
+          source={require('../assets/intro_characters.png')} 
+          style={styles.characterImage}
+          resizeMode="contain"
+        />
 
         <View style={styles.buttonContainer}>
           <TouchableOpacity 
@@ -47,7 +53,7 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     alignItems: 'center',
-    marginBottom: 80,
+    marginBottom: 40,
   },
   title: {
     fontSize: 24,
@@ -61,6 +67,11 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#000000',
     textAlign: 'center',
+  },
+  characterImage: {
+    width: '100%',
+    height: 180,
+    marginBottom: 40,
   },
   buttonContainer: {
     alignItems: 'center',

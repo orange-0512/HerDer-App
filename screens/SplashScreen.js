@@ -1,19 +1,31 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, StyleSheet, Animated } from 'react-native';
 
 export default function SplashScreen({ onComplete }) {
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
   useEffect(() => {
+    // Fade in animation
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 1000,
+      useNativeDriver: true,
+    }).start();
+
     const timer = setTimeout(() => {
       onComplete();
     }, 2000); // 2秒後自動跳轉
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [fadeAnim, onComplete]);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.logo}>HerDer</Text>
-      <Text style={styles.tagline}>喝der</Text>
+      <Animated.Image 
+        source={require('../assets/logo.png')}
+        style={[styles.logo, { opacity: fadeAnim }]}
+        resizeMode="contain"
+      />
     </View>
   );
 }
@@ -21,25 +33,12 @@ export default function SplashScreen({ onComplete }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#8FA3D1', // 可以改成您的品牌色
+    backgroundColor: '#C8EF1E',
     justifyContent: 'center',
     alignItems: 'center',
   },
   logo: {
-    // 大標題文字
-    fontSize: 40,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    marginBottom: 10,
-    lineHeight: 50,
-    letterSpacing: 2,
-  },
-  tagline: {
-    // 次要標題文字
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    lineHeight: 25,
-    letterSpacing: 1,
+    width: 250,
+    height: 100,
   },
 });

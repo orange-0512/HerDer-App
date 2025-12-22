@@ -67,7 +67,32 @@ import { supabase } from '../lib/supabase';
   }
 
   useEffect(() => {
-    // ... (Location logic remains same - assuming it's handling itself in the hidden blocks)
+    (async () => {
+      try {
+        let { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          setLocationName('Permission denied');
+          return;
+        }
+
+        let location = await Location.getCurrentPositionAsync({});
+        let reverseGeocode = await Location.reverseGeocodeAsync({
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        });
+
+        if (reverseGeocode && reverseGeocode.length > 0) {
+          const { city, district, region } = reverseGeocode[0];
+          const place = district || city || region || 'Unknown';
+          setLocationName(place);
+        } else {
+          setLocationName('Unknown');
+        }
+      } catch (error) {
+        console.log('Location Error:', error);
+        setLocationName('Unknown');
+      }
+    })();
   }, []);
 
   // Fetch User Personality & Buddy
@@ -230,9 +255,10 @@ import { supabase } from '../lib/supabase';
             >
               <View style={styles.buddyContent}>
                 <View style={styles.buddyAvatarPlaceholder}>
-                   {dailyBuddy.avatar ? (
-                     <Image source={dailyBuddy.avatar} style={{ width: '100%', height: '100%', borderRadius: 25 }} />
-                   ) : null}
+                   <Image 
+                     source={dailyBuddy.avatar || require('../assets/avatar_defult.png')} 
+                     style={{ width: '100%', height: '100%', borderRadius: 25 }} 
+                   />
                 </View>
                 <View style={styles.buddyTextContainer}>
                   <Text style={styles.buddyText}>{dailyBuddy.matchReason}</Text>
@@ -272,7 +298,7 @@ import { supabase } from '../lib/supabase';
       <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.logo}>喝Der</Text>
+          <Image source={require('../assets/logo.png')} style={styles.logoImage} resizeMode="contain" />
           <View style={styles.headerIcons}>
             <TouchableOpacity 
               style={styles.iconButton}
@@ -292,27 +318,19 @@ import { supabase } from '../lib/supabase';
         {/* User Info */}
         <View style={styles.userInfo}>
            <View style={styles.avatarContainer}>
-             {personalityData ? (
-               <View style={[
+             <View style={[
                   styles.avatarPlaceholder, 
                   { 
-                    backgroundColor: personalityData.backgroundColor || '#FFE4B5', 
+                    backgroundColor: personalityData?.backgroundColor || '#FFE4B5', 
                     overflow: 'hidden', 
                     borderWidth: 0 
                   }
                ]}>
                   <Image 
-                    source={personalityData.avatar} 
+                    source={personalityData?.avatar || require('../assets/avatar_defult.png')} 
                     style={{ width: '100%', height: '100%', resizeMode: 'cover' }} 
                   />
                </View>
-             ) : (
-               <View style={styles.avatarPlaceholder}>
-                  {currentPersonality ? (
-                     <Text style={styles.avatarText}>{currentPersonality}</Text>
-                  ) : null}
-               </View>
-             )}
            </View>
           <View style={styles.userInfoText}>
             <Text style={styles.userName}>{userName || 'User Name'}</Text>
@@ -448,10 +466,9 @@ const styles = StyleSheet.create({
     borderBottomColor: '#CCCCCC',
     paddingBottom: 15,
   },
-  logo: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#000000',
+  logoImage: {
+    width: 144,
+    height: 48,
   },
   headerIcons: {
     flexDirection: 'row',

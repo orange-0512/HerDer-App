@@ -44,14 +44,10 @@ export default function DrinkDiaryScreen({ navigation }) {
     }
   };
 
-  // Initial load and reload on focus
+  // Initial load
   React.useEffect(() => {
     fetchEntries();
-    const unsubscribe = navigation.addListener('focus', () => {
-      fetchEntries();
-    });
-    return unsubscribe;
-  }, [navigation]);
+  }, []);
 
   const handleSave = async (entryData) => {
     // Ideally this call is moved to DetailScreen, but we can trigger refresh here
